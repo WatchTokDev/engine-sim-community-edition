@@ -23,18 +23,34 @@ jobs:
         with:
           version: latest
 
-      - name: Clean unsupported Linux flags for WASM
+      - name: Patch headers and flags for WASM
         run: |
           python3 -c '
-          import re
+          # 1. Clean unsupported Linux flags from CMakeLists.txt
           with open("CMakeLists.txt", "r") as f:
-              txt = f.read()
-          # Remove lines containing -march=, libmvec, or -mveclibabi
-          lines = txt.splitlines()
+              lines = f.read().splitlines()
           clean = [l for l in lines if "-march=" not in l and "libmvec" not in l and "-mveclibabi" not in l]
           with open("CMakeLists.txt", "w") as f:
               f.write("\n".join(clean) + "\n")
+
+          # 2. Add missing <cmath> to matrix.cpp
+          p1 = "dependencies/submodules/simple-2d-constraint-solver/src/matrix.cpp"
+          with open(p1, "r") as f:
+              c1 = f.read()
+          if "#include <cmath>" not in c1:
+              with open(p1, "w") as f:
+                  f.write("#include <cmath>\n" + c1)
+
+          # 3. Add missing <cstdlib> to node_allocator.cpp
+          p2 = "dependencies/submodules/piranha/src/node_allocator.cpp"
+          with open(p2, "r") as f:
+              c2 = f.read()
+          if "#include <cstdlib>" not in c2:
+              with open(p2, "w") as f:
+                  f.write("#include <cstdlib>\n" + c2)
           '
+          # 4. Copy FlexLexer.h into piranha/include so Emscripten finds it
+          cp /usr/include/FlexLexer.h dependencies/submodules/piranha/include/FlexLexer.h
 
       - name: Configure with Emscripten CMake
         run: |
