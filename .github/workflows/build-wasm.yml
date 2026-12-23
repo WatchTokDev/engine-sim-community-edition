@@ -1,1 +1,46 @@
 
+name: Build Engine-Sim WebAssembly
+
+on:
+  workflow_dispatch: # Manual button se run karne ke liye
+  push:
+    branches: [ master ]
+
+jobs:
+  build-wasm:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install build tools (Flex, Bison, CMake)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake flex libfl-dev bison
+
+      - name: Setup Emscripten SDK
+        uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: latest
+
+      - name: Configure with Emscripten CMake
+        run: |
+          emcmake cmake -S . -B build-wasm \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DENGINE_SIM_BUILD_APP=OFF
+
+      - name: Build Core Library
+        run: |
+          cmake --build build-wasm --parallel
+
+      - name: Upload Build Output
+        uses: actions/upload-artifact@v4
+        with:
+          name: engine-sim-wasm-lib
+          path: |
+            build-wasm/**/*.a
+            build-wasm/**/*.wasm
+            build-wasm/**/*.js
