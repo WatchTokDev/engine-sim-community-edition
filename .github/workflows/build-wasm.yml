@@ -1,8 +1,7 @@
-
 name: Build Engine-Sim WebAssembly
 
 on:
-  workflow_dispatch: # Manual button se run karne ke liye
+  workflow_dispatch:
   push:
     branches: [ master ]
 
@@ -13,8 +12,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-        with:
-          submodules: recursive
 
       - name: Install build tools (Flex, Bison, CMake)
         run: |
