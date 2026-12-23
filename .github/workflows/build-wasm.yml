@@ -23,13 +23,18 @@ jobs:
         with:
           version: latest
 
-      - name: Remove unsupported Linux flags for WASM
+      - name: Clean unsupported Linux flags for WASM
         run: |
-          sed -i 's/-march=[^ ") ]*//g' CMakeLists.txt
-          sed -i 's/-fveclib=libmvec//g' CMakeLists.txt
-          sed -i 's/-mveclibabi=[^ ") ]*//g' CMakeLists.txt
-          sed -i 's/-fno-math-errno//g' CMakeLists.txt
-          sed -i 's/libmvec//g' CMakeLists.txt
+          python3 -c '
+          import re
+          with open("CMakeLists.txt", "r") as f:
+              txt = f.read()
+          # Remove lines containing -march=, libmvec, or -mveclibabi
+          lines = txt.splitlines()
+          clean = [l for l in lines if "-march=" not in l and "libmvec" not in l and "-mveclibabi" not in l]
+          with open("CMakeLists.txt", "w") as f:
+              f.write("\n".join(clean) + "\n")
+          '
 
       - name: Configure with Emscripten CMake
         run: |
