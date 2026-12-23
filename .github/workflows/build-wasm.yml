@@ -25,9 +25,10 @@ jobs:
 
       - name: Remove unsupported Linux flags for WASM
         run: |
-          sed -i 's/-march=[^ "]*//g' CMakeLists.txt
+          sed -i 's/-march=[^ ") ]*//g' CMakeLists.txt
           sed -i 's/-fveclib=libmvec//g' CMakeLists.txt
-          sed -i 's/-mveclibabi=[^ "]*//g' CMakeLists.txt
+          sed -i 's/-mveclibabi=[^ ") ]*//g' CMakeLists.txt
+          sed -i 's/-fno-math-errno//g' CMakeLists.txt
           sed -i 's/libmvec//g' CMakeLists.txt
 
       - name: Configure with Emscripten CMake
