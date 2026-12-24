@@ -26,14 +26,12 @@ jobs:
       - name: Patch headers and flags for WASM
         run: |
           python3 -c '
-          # 1. Clean unsupported Linux flags from CMakeLists.txt
           with open("CMakeLists.txt", "r") as f:
               lines = f.read().splitlines()
           clean = [l for l in lines if "-march=" not in l and "libmvec" not in l and "-mveclibabi" not in l]
           with open("CMakeLists.txt", "w") as f:
               f.write("\n".join(clean) + "\n")
 
-          # 2. Add missing <cmath> to matrix.cpp
           p1 = "dependencies/submodules/simple-2d-constraint-solver/src/matrix.cpp"
           with open(p1, "r") as f:
               c1 = f.read()
@@ -41,7 +39,6 @@ jobs:
               with open(p1, "w") as f:
                   f.write("#include <cmath>\n" + c1)
 
-          # 3. Add missing <cstdlib> to node_allocator.cpp
           p2 = "dependencies/submodules/piranha/src/node_allocator.cpp"
           with open(p2, "r") as f:
               c2 = f.read()
@@ -66,6 +63,7 @@ jobs:
           mkdir -p dist-wasm
           em++ wasm_bridge.cpp build-wasm/libengine-sim.a \
             -D__forceinline=inline \
+            -D__int64="long long" \
             -Iinclude \
             -Iscripting/include \
             -Idependencies/submodules \
