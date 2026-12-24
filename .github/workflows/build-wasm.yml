@@ -72,8 +72,8 @@ jobs:
             -Idependencies/submodules/csv-io/include \
             -O3 \
             -s WASM=1 \
-            -s EXPORTED_FUNCTIONS='["_init_engine_sim","_set_controls","_get_rpm","_step_simulation","_read_audio","_malloc","_free"]' \
-            -s EXPORTED_RUNTIME_METHODS='["ccall","cwrap","HEAPF32"]' \
+            -s EXPORTED_FUNCTIONS='["_init_engine_sim","_load_mr_script","_set_controls","_get_rpm","_step_simulation","_read_audio","_malloc","_free"]' \
+            -s EXPORTED_RUNTIME_METHODS='["ccall","cwrap","HEAPF32","UTF8ToString","stringToUTF8","lengthBytesUTF8"]' \
             -s ALLOW_MEMORY_GROWTH=1 \
             -s MODULARIZE=1 \
             -s EXPORT_NAME='createEngineSim' \
