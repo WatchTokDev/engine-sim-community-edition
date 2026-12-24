@@ -65,6 +65,7 @@ jobs:
         run: |
           mkdir -p dist-wasm
           em++ wasm_bridge.cpp build-wasm/libengine-sim.a \
+            -D__forceinline=inline \
             -Iinclude \
             -Iscripting/include \
             -Idependencies/submodules/piranha/include \
