@@ -2,6 +2,7 @@
 #include <vector>
 #include <string>
 #include <cmath>
+#include <cstdint>
 
 #include "engine_sim.h"
 #include "piston_engine_simulator.h"
@@ -13,6 +14,7 @@ static Simulator *g_sim = nullptr;
 static float g_throttle = 0.0f;
 static bool g_ignition = true;
 static bool g_starter = false;
+static std::vector<int16_t> g_audio_i16;
 
 extern "C" {
 
@@ -26,10 +28,8 @@ int init_engine_sim(int sampleRate) {
 
     auto *sim = new PistonEngineSimulator();
     Simulator::Parameters params;
-    params.SystemType = Simulator::SystemType::NsvOptimized;
     sim->initialize(params);
     sim->setSimulationFrequency(4000.0);
-    sim->setAudioSampleRate(static_cast<double>(sampleRate));
 
     g_sim = sim;
     return 1;
@@ -64,7 +64,19 @@ int read_audio(float *outBuffer, int numSamples) {
         for (int i = 0; i < numSamples; ++i) outBuffer[i] = 0.0f;
         return 0;
     }
-    return g_sim->readAudioOutput(numSamples, outBuffer);
+
+    if (static_cast<int>(g_audio_i16.size()) < numSamples) {
+        g_audio_i16.resize(numSamples);
+    }
+
+    int count = g_sim->readAudioOutput(numSamples, g_audio_i16.data());
+    for (int i = 0; i < count; ++i) {
+        outBuffer[i] = static_cast<float>(g_audio_i16[i]) / 32768.0f;
+    }
+    for (int i = count; i < numSamples; ++i) {
+        outBuffer[i] = 0.0f;
+    }
+    return count;
 }
 
 } // extern "C"
