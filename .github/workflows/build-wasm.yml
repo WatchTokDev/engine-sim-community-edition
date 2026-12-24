@@ -49,7 +49,6 @@ jobs:
               with open(p2, "w") as f:
                   f.write("#include <cstdlib>\n" + c2)
           '
-          # 4. Copy FlexLexer.h into piranha/include so Emscripten finds it
           cp /usr/include/FlexLexer.h dependencies/submodules/piranha/include/FlexLexer.h
 
       - name: Configure with Emscripten CMake
@@ -62,11 +61,28 @@ jobs:
         run: |
           cmake --build build-wasm --parallel
 
+      - name: Link WASM Module (JS + WASM)
+        run: |
+          mkdir -p dist-wasm
+          em++ wasm_bridge.cpp build-wasm/libengine-sim.a \
+            -Iinclude \
+            -Iscripting/include \
+            -Idependencies/submodules/piranha/include \
+            -Idependencies/submodules/simple-2d-constraint-solver/include \
+            -Idependencies/submodules/csv-io/include \
+            -O3 \
+            -s WASM=1 \
+            -s EXPORTED_FUNCTIONS='["_init_engine_sim","_set_controls","_get_rpm","_step_simulation","_read_audio","_malloc","_free"]' \
+            -s EXPORTED_RUNTIME_METHODS='["ccall","cwrap","HEAPF32"]' \
+            -s ALLOW_MEMORY_GROWTH=1 \
+            -s MODULARIZE=1 \
+            -s EXPORT_NAME='createEngineSim' \
+            -o dist-wasm/engine-sim.js
+
       - name: Upload Build Output
         uses: actions/upload-artifact@v4
         with:
-          name: engine-sim-wasm-lib
+          name: engine-sim-wasm-web
           path: |
-            build-wasm/**/*.a
-            build-wasm/**/*.wasm
-            build-wasm/**/*.js
+            dist-wasm/engine-sim.js
+            dist-wasm/engine-sim.wasm
