@@ -3,12 +3,14 @@
 #include <string>
 #include <cmath>
 #include <cstdint>
+#include <fstream>
 
 #include "engine_sim.h"
 #include "piston_engine_simulator.h"
 #include "engine.h"
 #include "vehicle.h"
 #include "transmission.h"
+#include "compiler.h"
 
 static Simulator *g_sim = nullptr;
 static float g_throttle = 0.0f;
@@ -35,11 +37,52 @@ int init_engine_sim(int sampleRate) {
     return 1;
 }
 
+// Loads a .mr engine script text by writing it to Emscripten's virtual filesystem
+EMSCRIPTEN_KEEPALIVE
+int load_mr_script(const char *scriptText) {
+    if (!g_sim || !scriptText) return 0;
+
+    // Save script to virtual file
+    const char *path = "/active_engine.mr";
+    {
+        std::ofstream out(path);
+        if (!out.is_open()) return -1;
+        out << scriptText;
+    }
+
+    es_script::Compiler compiler;
+    compiler.initialize();
+
+    const bool compiled = compiler.compile(path);
+    if (!compiled) {
+        compiler.destroy();
+        return -2; // Syntax / compile error in .mr script
+    }
+
+    es_script::Compiler::Output output = compiler.execute();
+    if (output.engine == nullptr) {
+        compiler.destroy();
+        return -3; // No engine defined in script
+    }
+
+    g_sim->loadSimulation(output.engine, output.vehicle, output.transmission);
+    compiler.destroy();
+    return 1;
+}
+
 EMSCRIPTEN_KEEPALIVE
 void set_controls(int ignition, int starter, float throttle) {
     g_ignition = (ignition != 0);
     g_starter = (starter != 0);
     g_throttle = throttle;
+
+    if (g_sim && g_sim->getEngine()) {
+        g_sim->getEngine()->getIgnitionModule()->setEnabled(g_ignition);
+        g_sim->getEngine()->setThrottle(static_cast<double>(g_throttle));
+        if (g_sim->getEngine()->getStarterMotor()) {
+            g_sim->getEngine()->getStarterMotor()->m_enabled = g_starter;
+        }
+    }
 }
 
 EMSCRIPTEN_KEEPALIVE
