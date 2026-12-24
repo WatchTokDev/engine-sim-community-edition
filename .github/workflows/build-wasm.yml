@@ -68,6 +68,7 @@ jobs:
             -D__forceinline=inline \
             -Iinclude \
             -Iscripting/include \
+            -Idependencies/submodules \
             -Idependencies/submodules/piranha/include \
             -Idependencies/submodules/simple-2d-constraint-solver/include \
             -Idependencies/submodules/csv-io/include \
