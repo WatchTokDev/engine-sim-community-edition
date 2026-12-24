@@ -8,9 +8,8 @@
 #include "engine.h"
 #include "vehicle.h"
 #include "transmission.h"
-#include "compiler.h"
 
-static EngineSim::Simulator *g_sim = nullptr;
+static Simulator *g_sim = nullptr;
 static float g_throttle = 0.0f;
 static bool g_ignition = true;
 static bool g_starter = false;
@@ -25,11 +24,11 @@ int init_engine_sim(int sampleRate) {
         g_sim = nullptr;
     }
 
-    auto *sim = new EngineSim::PistonEngineSimulator();
-    EngineSim::Simulator::Parameters params;
-    params.SystemType = EngineSim::Simulator::SystemType::NsvOptimized;
+    auto *sim = new PistonEngineSimulator();
+    Simulator::Parameters params;
+    params.SystemType = Simulator::SystemType::NsvOptimized;
     sim->initialize(params);
-    sim->setSimulationFrequency(4000.0); // Mobile-friendly smooth frequency
+    sim->setSimulationFrequency(4000.0);
     sim->setAudioSampleRate(static_cast<double>(sampleRate));
 
     g_sim = sim;
